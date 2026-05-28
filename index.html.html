@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { margin: 0; background: #FFFAF0; color: #5D2E0A; font-family: 'Segoe UI', sans-serif; cursor: crosshair; overflow: hidden; user-select: none; }
+        #top-bar { display: flex; justify-content: space-around; background: #FFB6C1; padding: 15px; font-size: 20px; font-weight: bold; border-bottom: 5px solid #FF69B4; }
+        #booth { width: 95vw; height: 60vh; margin: 10px auto; position: relative; background: #FFF0F5; border-radius: 20px; overflow: hidden; border: 5px dashed #FFB6C1; }
+        .prize { 
+            width: 55px; height: 55px; position: absolute; font-size: 35px; 
+            display: flex; align-items: center; justify-content: center; cursor: crosshair;
+            transition: transform 0.3s ease-out; will-change: transform;
+        }
+        .fall { transform: translateY(400px) rotate(720deg) scale(0); opacity: 0; }
+        button { background: #FF69B4; color: white; border: none; padding: 12px 25px; font-size: 20px; border-radius: 25px; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #FF1493; }
+    </style>
+</head>
+<body>
+    <div id="top-bar">
+        <div>目標: <span id="task" style="color:#FF1493;">?</span></div>
+        <div>時間: <span id="timer">20</span>s</div>
+        <div>分數: <span id="score">0</span></div>
+        <div>最高分: <span id="high-score">0</span></div>
+    </div>
+    <div id="booth"></div>
+    <div style="text-align:center; margin-top:10px;"><button onclick="startGame()">開始新遊戲</button></div>
+
+    <script>
+        const booth = document.getElementById('booth');
+        const taskEl = document.getElementById('task');
+        const scoreEl = document.getElementById('score');
+        const timerEl = document.getElementById('timer');
+        const highEl = document.getElementById('high-score');
+        
+        // 更可愛的獎品池
+        const pool = ['🐰','🐱','🐶','🐹','🐨','🐼','🐻','🐤','🐧','🦄','🍓','🍒','🍑','🍭','🍬','🍩','🍰','🍧','🎈','🎀','💖','🌟','🌈','👒','🎒','🎨','🧩','🎲','🐾','🌻','🐚','🦋','🍯','🍪','🍦'];
+        const bomb = '💣';
+        
+        let prizes = [], score = 0, timeLeft = 20, highScore = 0, currentTarget = '', gameActive = false;
+
+        function startGame() {
+            if(gameActive) return;
+            gameActive = true;
+            score = 0; timeLeft = 20;
+            scoreEl.innerText = score;
+            timerEl.innerText = timeLeft;
+            booth.innerHTML = '';
+            prizes = [];
+
+            for(let i=0; i<30; i++) {
+                // 混入炸彈的機率
+                const icon = (Math.random() < 0.15) ? bomb : pool[Math.floor(Math.random() * pool.length)];
+                const p = document.createElement('div');
+                p.className = 'prize';
+                p.innerText = icon;
+                let obj = { el: p, x: Math.random() * 90, y: Math.random() * 70, vx: (Math.random() - 0.5) * 1.2, val: icon };
+                p.style.left = obj.x + '%';
+                p.style.top = obj.y + '%';
+                
+                p.onclick = function() {
+                    if(!gameActive) return;
+                    if(obj.val === bomb) { timeLeft -= 5; alert("哎呀！炸彈！扣 5 秒！"); }
+                    else if(obj.val === currentTarget) {
+                        score += 10;
+                        scoreEl.innerText = score;
+                        this.classList.add('fall');
+                        setTimeout(() => this.remove(), 500);
+                        prizes = prizes.filter(item => item.el !== this);
+                        setNewTask();
+                    }
+                };
+                booth.appendChild(p);
+                prizes.push(obj);
+            }
+            setNewTask();
+
+            const timerInt = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if(timeLeft <= 0) { 
+                    clearInterval(timerInt); 
+                    gameActive = false; 
+                    if(score > highScore) { highScore = score; highEl.innerText = highScore; }
+                    alert('遊戲結束！你獲得了 ' + score + ' 分！');
+                }
+            }, 1000);
+            update();
+        }
+
+        function setNewTask() {
+            const valid = prizes.filter(p => p.val !== bomb);
+            if(valid.length > 0) {
+                currentTarget = valid[Math.floor(Math.random() * valid.length)].val;
+                taskEl.innerText = currentTarget;
+            }
+        }
+
+        function update() {
+            if(!gameActive) return;
+            prizes.forEach(p => {
+                p.x += p.vx;
+                if(p.x > 90 || p.x < 0) p.vx *= -1;
+                p.el.style.left = p.x + '%';
+            });
+            requestAnimationFrame(update);
+        }
+    </script>
+</body>
+</html>
